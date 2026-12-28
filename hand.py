@@ -20,7 +20,7 @@ def size(w, h):
 def scale(step):
     """larger letters without signing out: step 0 is the size Windows recommends, 1 the next larger one, ..."""
     n, k = W.UINT(), W.UINT(); u.GetDisplayConfigBufferSizes(2, C.byref(n), C.byref(k)); p, q = (C.c_byte * (72 * n.value))(), (C.c_byte * (64 * k.value))(); u.QueryDisplayConfig(2, C.byref(n), p, C.byref(k), q, None)
-    who = bytes(p[:12]); got = C.create_string_buffer(struct.pack("<iI", -3, 32) + who + bytes(12), 32); a = u.DisplayConfigGetDeviceInfo(got); low, now, high = struct.unpack("<iii", got.raw[20:32])
+    who = C.string_at(p, 12); got = C.create_string_buffer(struct.pack("<iI", -3, 32) + who + bytes(12), 32); a = u.DisplayConfigGetDeviceInfo(got); low, now, high = struct.unpack("<iii", got.raw[20:32])
     b = u.DisplayConfigSetDeviceInfo(C.create_string_buffer(struct.pack("<iI", -4, 24) + who + struct.pack("<i", step), 24)); print("scale", (low, now, high), "->", step, a, b)
 
 
