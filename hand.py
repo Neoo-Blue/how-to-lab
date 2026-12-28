@@ -97,6 +97,13 @@ def tree(root=None, depth=12, most=120):
 def shot(name): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "gdigrab", "-i", "desktop", "-frames:v", "1", str(OUT / f"{name}.png")])
 
 
+def calm():
+    """the Start menu sometimes stands open by itself after the desktop was started again"""
+    for _ in range(3):
+        if (A.GetForegroundControl().Name or "") not in ("Start", "Search"): return
+        key("esc"); sleep(1)
+
+
 def tidy():
     """a desktop as somebody has it at home: big letters, nothing left open, no date in the corner"""
     run = lambda c: subprocess.run(c, shell=True, capture_output=True)
@@ -106,4 +113,4 @@ def tidy():
     size(1920, 1080); sleep(2); scale(2); sleep(1); run("taskkill /f /im explorer.exe"); subprocess.Popen("explorer.exe"); sleep(6)
     for w in A.GetRootControl().GetChildren():
         if w.ClassName == "CabinetWClass" or "System Properties" in (w.Name or ""): w.GetWindowPattern().Close()
-    key("win", "m"); sleep(1.5); u.SetCursorPos(1150, 670)
+    run('powershell -NoProfile -Command "(New-Object -ComObject Shell.Application).MinimizeAll()"'); sleep(1.5); calm(); u.SetCursorPos(1150, 670)

@@ -1,5 +1,5 @@
 name: film
-on: { workflow_dispatch: { inputs: { script: { description: "which script", default: first }, os: { description: "which Windows", default: windows-11-arm } } } }
+on: { workflow_dispatch: { inputs: { script: { description: "which script and which of its steps", default: ollama.py }, os: { description: "which Windows", default: windows-11-arm } } } }
 permissions: { contents: read }
 jobs:
   film:
@@ -17,7 +17,7 @@ jobs:
       - name: do it, filmed
         shell: powershell
         env: { PYTHONIOENCODING: utf-8, PYTHONUNBUFFERED: "1" }
-        run: python ${{ inputs.script }}.py
+        run: python ${{ inputs.script }}
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: out, path: out, retention-days: 1 }
