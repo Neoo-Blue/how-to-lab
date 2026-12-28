@@ -1,7 +1,7 @@
 """A hand on a Windows desktop, filmed. It moves the pointer like a person, clicks, types, and writes down where and when, so the video can point at things later.
 
 film(name) starts the camera; out/NAME.mp4 and out/NAME.json {w,h,seconds,url,at,box,cur,click} are what comes of it. The pointer is not in the picture: it is drawn later from "cur"."""
-import ctypes as C, json, math, os, random, re, struct, subprocess, sys, threading, time
+import atexit, ctypes as C, json, math, os, random, re, struct, subprocess, sys, threading, time
 from ctypes import wintypes as W
 from pathlib import Path
 u = C.windll.user32; C.windll.shcore.SetProcessDpiAwareness(2)
@@ -30,6 +30,7 @@ class Film:
         s.p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "gdigrab", "-framerate", "24", "-draw_mouse", "0", "-video_size", f"{w}x{h}", "-i", "desktop", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "14", "-pix_fmt", "yuv420p", "-progress", "pipe:1", str(OUT / f"{name}.raw.mp4")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         for l in s.p.stdout:
             if l.startswith("out_time_us=") and l[12:].strip().isdigit() and int(l[12:]) > 0: s.t0 = time.time() - int(l[12:]) / 1e6; break
+        atexit.register(lambda: s.p.poll() is None and s.end())  # a step that fails still leaves its film
         threading.Thread(target=lambda: [None for _ in s.p.stdout], daemon=True).start(); u.SetCursorPos(int(s.x), int(s.y)); s.L["cur"].append([0, s.x, s.y]); print("film", name)
     now = lambda s: round(time.time() - s.t0, 3)
     def mark(s, name, e=None):
@@ -69,7 +70,7 @@ def type(text, d=.055):
         sleep(d * (.6 + random.random() * .8))
 
 
-def find(name, root=None, kind=None, wait=20, depth=25, exact=False):
+def find(name, root=None, kind=None, wait=20, depth=45, exact=False):
     """the first thing on the screen whose name matches, waited for"""
     t = time.time(); want = re.compile(name if not exact else "^" + re.escape(name) + "$", re.I)
     while time.time() - t < wait:
@@ -90,3 +91,14 @@ def tree(root=None, depth=12, most=120):
 
 
 def shot(name): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "gdigrab", "-i", "desktop", "-frames:v", "1", str(OUT / f"{name}.png")])
+
+
+def tidy():
+    """a desktop as somebody has it at home: big letters, nothing left open, no date in the corner"""
+    run = lambda c: subprocess.run(c, shell=True, capture_output=True)
+    run(r'reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f'); run(r'reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced /v ShowSystrayDateTimeValueName /t REG_DWORD /d 0 /f')
+    for p in ("WWAHost", "UserOOBEBroker", "wsl", "SystemPropertiesComputerName", "SystemPropertiesAdvanced"): run(f"taskkill /f /im {p}.exe")
+    size(1920, 1080); sleep(2); scale(2); sleep(1); run("taskkill /f /im explorer.exe"); subprocess.Popen("explorer.exe"); sleep(6)
+    for w in A.GetRootControl().GetChildren():
+        if w.ClassName == "CabinetWClass" or "System Properties" in (w.Name or ""): w.GetWindowPattern().Close()
+    key("win", "m"); sleep(1.5); u.SetCursorPos(1150, 670)
