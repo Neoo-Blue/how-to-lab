@@ -1,0 +1,23 @@
+name: film
+on: { workflow_dispatch: { inputs: { script: { description: "which script", default: first }, os: { description: "which Windows", default: windows-11-arm } } } }
+permissions: { contents: read }
+jobs:
+  film:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: camera and hand
+        shell: powershell
+        run: |
+          $a = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or (Get-CimInstance Win32_Processor).Architecture -eq 12) { 'winarm64' } else { 'win64' }
+          Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-$a-gpl.zip" -OutFile $env:RUNNER_TEMP\f.zip -UseBasicParsing
+          tar -xf $env:RUNNER_TEMP\f.zip -C $env:RUNNER_TEMP; (Get-ChildItem $env:RUNNER_TEMP -Recurse -Filter ffmpeg.exe | Select-Object -First 1).DirectoryName | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+          python -m pip install --quiet --disable-pip-version-check uiautomation; exit 0
+      - name: do it, filmed
+        shell: powershell
+        env: { PYTHONIOENCODING: utf-8, PYTHONUNBUFFERED: "1" }
+        run: python ${{ inputs.script }}.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out, path: out, retention-days: 1 }
