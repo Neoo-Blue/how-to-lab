@@ -31,7 +31,10 @@ class Film:
         for l in s.p.stdout:
             if l.startswith("out_time_us=") and l[12:].strip().isdigit() and int(l[12:]) > 0: s.t0 = time.time() - int(l[12:]) / 1e6; break
         atexit.register(lambda: s.p.poll() is None and s.end())  # a step that fails still leaves its film
-        threading.Thread(target=lambda: [None for _ in s.p.stdout], daemon=True).start(); u.SetCursorPos(int(s.x), int(s.y)); s.L["cur"].append([0, s.x, s.y]); print("film", name)
+        threading.Thread(target=lambda: s.drain(), daemon=True).start(); u.SetCursorPos(int(s.x), int(s.y)); s.L["cur"].append([0, s.x, s.y]); print("film", name)
+    def drain(s):
+        try: [None for _ in s.p.stdout]
+        except ValueError: pass  # the camera has stopped
     now = lambda s: round(time.time() - s.t0, 3)
     def mark(s, name, e=None):
         s.L["at"][name] = s.now()
@@ -49,7 +52,7 @@ class Film:
         sleep(.14); s.L["click"].append([s.now(), round(s.x), round(s.y)])
         for _ in range(times): u.mouse_event(2, 0, 0, 0, 0); sleep(.06); u.mouse_event(4, 0, 0, 0, 0); sleep(.07)
     def end(s, keep=.6):
-        sleep(keep); s.L["seconds"] = s.now(); s.p.communicate("q"); raw = OUT / f"{s.name}.raw.mp4"
+        sleep(keep); s.L["seconds"] = s.now(); s.p.stdin.write("q"); s.p.stdin.close(); s.p.wait(30); raw = OUT / f"{s.name}.raw.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-r", "30", "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-g", "30", "-pix_fmt", "yuv420p", str(OUT / f"{s.name}.mp4")]); raw.unlink()
         (OUT / f"{s.name}.json").write_text(json.dumps(s.L)); print("end", s.name, s.L["seconds"])
 
@@ -74,20 +77,21 @@ def find(name, root=None, kind=None, wait=20, depth=45, exact=False):
     """the first thing on the screen whose name matches, waited for"""
     t = time.time(); want = re.compile(name if not exact else "^" + re.escape(name) + "$", re.I)
     while time.time() - t < wait:
-        for r in [root] if root else [w for w in A.GetRootControl().GetChildren()]:
+        for r in [root] if root else [A.GetForegroundControl(), *A.GetRootControl().GetChildren()][:1 if time.time() - t < wait / 2 else 99]:
             try:
                 for e, _ in A.WalkControl(r, includeTop=True, maxDepth=depth):
                     if want.search(e.Name or "") and (not kind or e.ControlTypeName.startswith(kind)) and not e.IsOffscreen and e.BoundingRectangle.width() > 0: return e
             except Exception as x: print("   walking:", repr(x)[:120])
         sleep(.4)
-    raise SystemExit(f"not on the screen after {wait} s: {name}\n" + "\n".join(f"  {w.ControlTypeName} {w.Name!r} {w.ClassName}" for w in A.GetRootControl().GetChildren()))
+    for w in A.GetRootControl().GetChildren(): print("  ", w.ControlTypeName, repr(w.Name), w.ClassName)
+    tree(A.GetForegroundControl(), depth=45, most=400); shot("not-found"); raise SystemExit(f"not on the screen after {wait} s: {name}")
 
 
 def tree(root=None, depth=12, most=120):
     """what is there, for finding out names"""
     for i, (e, d) in enumerate(A.WalkControl(root or A.GetRootControl(), includeTop=True, maxDepth=depth)):
-        if i > most: break
-        if e.Name: print("  " * d + e.ControlTypeName[:-7], repr(e.Name[:80]), tuple(e.BoundingRectangle.__iter__()) if hasattr(e.BoundingRectangle, "__iter__") else e.BoundingRectangle)
+        if i > most * 4: break
+        if e.Name and not e.IsOffscreen: print("  " * d + e.ControlTypeName[:-7], repr(e.Name[:80]), tuple(e.BoundingRectangle.__iter__()) if hasattr(e.BoundingRectangle, "__iter__") else e.BoundingRectangle)
 
 
 def shot(name): subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "gdigrab", "-i", "desktop", "-frames:v", "1", str(OUT / f"{name}.png")])
