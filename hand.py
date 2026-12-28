@@ -101,7 +101,8 @@ def tidy():
     """a desktop as somebody has it at home: big letters, nothing left open, no date in the corner"""
     run = lambda c: subprocess.run(c, shell=True, capture_output=True)
     run(r'reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f'); run(r'reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced /v ShowSystrayDateTimeValueName /t REG_DWORD /d 0 /f')
-    for p in ("WWAHost", "UserOOBEBroker", "wsl", "SystemPropertiesComputerName", "SystemPropertiesAdvanced"): run(f"taskkill /f /im {p}.exe")
+    for p in ("WWAHost", "UserOOBEBroker", "wsl", "SystemPropertiesComputerName", "SystemPropertiesAdvanced", "SystemPropertiesPerformance"): run(f"taskkill /f /im {p}.exe")
+    run(r'reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe" /v Debugger /t REG_SZ /d systray.exe /f')  # this machine's half-installed Linux asks to be updated whenever a program looks for it
     size(1920, 1080); sleep(2); scale(2); sleep(1); run("taskkill /f /im explorer.exe"); subprocess.Popen("explorer.exe"); sleep(6)
     for w in A.GetRootControl().GetChildren():
         if w.ClassName == "CabinetWClass" or "System Properties" in (w.Name or ""): w.GetWindowPattern().Close()

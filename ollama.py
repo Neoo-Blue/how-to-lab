@@ -16,19 +16,32 @@ def get():
 
 def first():
     """the window's first questions, and what stands behind them"""
-    w = win("^Ollama$"); w.SetActive(); b = find("^Continue$", root=w); f = Film("first"); f.mark("welcome", b); sleep(2); f.click(b); f.mark("next"); sleep(4); shot("f1"); tree(w, depth=40, most=80); f.end()
+    w = win("^Ollama$"); w.SetActive(); b = find("^Continue$", root=w); f = Film("first"); f.mark("welcome", b); sleep(2); f.click(b); n = find("No thanks", root=w); f.mark("account", n); sleep(2); f.click(n); f.mark("next"); sleep(4); f.end(); shot("f1"); tree(w, depth=40, most=100)
+
+
+def app():
+    """choose a model in the window, ask, get an answer"""
+    w = win("^Ollama$"); w.SetActive(); f = Film("app"); b = find(r"^(gpt-oss|gemma|llama|qwen|deepseek|glm|kimi|minimax|select|find|choose)", root=w, kind="Button"); f.mark("model", b); f.click(b); sleep(3); shot("a1"); tree(w, depth=40, most=100); f.mark("list"); type(MODEL); sleep(3); shot("a2"); tree(w, depth=40, most=60); key("enter"); sleep(2); shot("a3"); f.end()
 
 
 def term():
     """the same from PowerShell: a model fetched, asked, listed"""
-    os.environ["PATH"] += rf";{os.environ['LOCALAPPDATA']}\Programs\Ollama"; subprocess.Popen(["powershell", "-NoLogo", "-NoProfile"], creationflags=16); sleep(4); w = win("powershell"); print("window", w); w.SetActive(); sleep(1); shot("t0"); tree(w, depth=12, most=30)
+    os.environ["PATH"] += rf";{os.environ['LOCALAPPDATA']}\Programs\Ollama"; subprocess.Popen(["powershell", "-NoLogo", "-NoProfile", "-NoExit", "-Command", "$host.UI.RawUI.WindowTitle='PowerShell'; cls"], creationflags=16); sleep(5); w = win("PowerShell"); w.SetActive(); sleep(1)
     f = Film("term"); f.mark("open", w); sleep(.6); f.mark("type"); type(f"ollama run {MODEL}"); sleep(.5); key("enter"); f.mark("pull"); t = time.time()
     while time.time() - t < 600 and MODEL not in run("ollama ps").stdout: sleep(1)
-    f.mark("ready"); sleep(1.5); shot("t1"); f.mark("ask"); type(ASK, .035); sleep(.4); key("enter"); f.mark("sent"); sleep(45); f.mark("answer"); shot("t2"); type("/bye"); key("enter"); sleep(1); f.mark("list"); type("ollama ls"); key("enter"); sleep(2.5); f.mark("listed"); shot("t3"); f.end()
+    f.mark("ready"); sleep(1.5); shot("t1"); f.mark("ask"); type(ASK, .035); sleep(.4); key("enter"); f.mark("sent"); sleep(40); f.mark("answer"); shot("t2"); type("/bye"); key("enter"); sleep(1); f.mark("list"); type("ollama ls"); key("enter"); sleep(2.5); f.mark("listed"); shot("t3"); f.end()
+
+
+def offline():
+    """the network off for a minute and a half: a web page fails, the model answers"""
+    subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", "Start-Sleep 100; Get-NetAdapter | Enable-NetAdapter -Confirm:$false"], creationflags=0x08000000)
+    e = win("Edge$"); e.SetActive(); sleep(1); f = Film("offline"); f.mark("web"); sleep(1); print(run('powershell -NoProfile -Command "Get-NetAdapter | Where-Object Status -eq Up | Disable-NetAdapter -Confirm:$false"')); f.mark("off"); sleep(1); key("ctrl", "r"); sleep(5); f.mark("nopage"); shot("o1"); sleep(1.5)
+    w = win("PowerShell"); w.SetActive(); f.mark("term"); type("cls"); key("enter"); sleep(.4); type(f"ollama run {MODEL}"); key("enter"); sleep(6); f.mark("ask"); type("Give me three names for a small bakery.", .04); key("enter"); f.mark("sent"); sleep(22); f.mark("answer"); shot("o2"); f.end()
+    print(run('powershell -NoProfile -Command "Get-NetAdapter | Enable-NetAdapter -Confirm:$false"')); sleep(15)
 
 
 tidy()
-for step in (get, first, term):
+for step in (get, first, app, term, offline):
     try: step()
     except BaseException as x: print("FAILED", step.__name__, repr(x)[:300]); shot("failed-" + step.__name__)
 print(run("ollama --version & ollama ls"))
