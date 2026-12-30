@@ -7,15 +7,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - name: which small model a Mac with little memory runs, and what it makes of the notes
+      - name: a Mac with little memory refuses one model and runs another on the notes, filmed in the terminal
         shell: bash
         run: |
-          sysctl hw.memsize machdep.cpu.brand_string
-          curl -sL -o o.zip https://ollama.com/download/Ollama-darwin.zip && unzip -q o.zip -d /Applications; O=/Applications/Ollama.app/Contents/Resources/ollama
-          ($O serve > serve.log 2>&1 &) ; sleep 6; $O --version
-          for m in gemma4:e2b-it-qat gemma3:4b qwen3.5:4b qwen3.5:2b llama3.2:3b; do
-            echo "##### $m"; $O pull $m >/dev/null 2>&1; $O ls
-            t=""; case $m in qwen*|gemma4*) t="--think=false";; esac
-            for i in 1 2 3 4 5; do echo "== $m $i"; $O run $m $t --verbose --nowordwrap < notes.txt 2>&1 | grep -v "duration\|prompt eval" || true; done
-            $O ps; $O rm $m
-          done
+          curl -sL -o o.zip https://ollama.com/download/Ollama-darwin.zip && unzip -q o.zip -d /Applications
+          export PATH=/Applications/Ollama.app/Contents/Resources:$PATH
+          (ollama serve > serve.log 2>&1 &) ; sleep 6; ollama --version
+          ollama pull gemma4:e2b >/dev/null 2>&1; ollama pull gemma3:4b >/dev/null 2>&1; ollama ls
+          mkdir film; cp notes.txt film; cd film; python3 ../term.py ../mac.json ../mac-film.json 110 24
+          tail -n +1 [1-5].txt; cp [1-5].txt ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out
+          retention-days: 1
+          path: |
+            mac-film.json
+            [1-5].txt

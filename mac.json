@@ -1,0 +1,7 @@
+[["type","system_profiler SPHardwareDataType | grep Memory"],["enter"],["until","GB",20],["sleep",1],["mark","memory"],
+["type","ollama run gemma4:e2b"],["enter"],["until","rror|>>>",90],["sleep",2.5],["mark","refused"],
+["type","ollama run gemma3:4b < notes.txt > 1.txt"],["enter"],["sleep",3],["until","\\$ $",600],["sleep",1],["mark","one"],
+["type","for i in 2 3 4 5; do ollama run gemma3:4b < notes.txt > $i.txt; done"],["enter"],["sleep",3],["until","\\$ $",2000],["sleep",1],["mark","five"],
+["type","clear"],["enter"],["sleep",1],["type","ls *.txt"],["enter"],["sleep",1.5],["mark","ls"],
+["type","grep Lin [1-5].txt"],["enter"],["sleep",3],["mark","lin"],
+["type","grep -i deposit [1-5].txt"],["enter"],["sleep",4],["mark","deposit"]]
