@@ -8,6 +8,7 @@ def film(steps, cols, rows):
     pid, fd = pty.fork()
     if not pid:
         os.environ.update(TERM="xterm-256color", PS1="$ ", COLUMNS=str(cols), LINES=str(rows), LANG="C.UTF-8", BASH_SILENCE_DEPRECATION_WARNING="1")
+        if os.environ.get("TERM_SHELL") == "zsh": os.environ["PS1"] = "%1~ %% "; os.execvp("zsh", ["zsh", "-f", "-i"])  # what a Mac shows
         os.execvp("bash", ["bash", "--norc", "--noprofile", "-i"])
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
     out, at, t0, seen = [], {}, time.time(), [""]
@@ -24,11 +25,12 @@ def film(steps, cols, rows):
         if k == "type":
             for ch in a[0]: os.write(fd, ch.encode()); pump(random.uniform(.03, .09))
         elif k == "enter": pump(.35); seen[0] = ""; os.write(fd, b"\n")
-        elif k == "key": os.write(fd, a[0].encode())
+        elif k == "key": seen[0] = ""; os.write(fd, a[0].encode())
         elif k == "until":
             end = time.time() + a[1]
-            while not re.search(a[0], seen[0]) and time.time() < end: pump(.1)
-            ok = bool(re.search(a[0], seen[0])); print("until", a[0], ok, round(time.time() - t0, 1), flush=True)
+            there = lambda: re.search(a[0], seen[0]) or re.search(a[0], re.sub(r"\s+", " ", re.sub(r"\x1b\[[0-9;?<>=]*[A-Za-z]", " ", seen[0])))  # a program that draws its screen puts codes between the words
+            while not there() and time.time() < end: pump(.1)
+            ok = bool(there()); print("until", a[0], ok, round(time.time() - t0, 1), flush=True)
         elif k == "quiet":
             while pump(a[0]): pass
         elif k == "sleep": pump(a[0])

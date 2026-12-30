@@ -1,0 +1,17 @@
+name: claude-mac
+on: { workflow_dispatch: { inputs: { os: { default: macos-15 } } } }
+permissions: { contents: read }
+jobs:
+  fresh:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Claude Code in a home folder that has never seen it, filmed in the terminal
+        shell: bash
+        run: |
+          mkdir -p /tmp/fresh/shim; H=/tmp/fresh; printf '#!/bin/sh\nexit 0\n' > $H/shim/open; chmod +x $H/shim/open
+          P=$PWD; cd $H; env -i HOME=$H USER=you PATH=$H/shim:/usr/bin:/bin:/usr/sbin:/sbin TERM_SHELL=zsh python3 $P/term.py $P/claude_mac.json $P/claude-mac-film.json 84 24
+          ls -la $H/.local/bin; cat $H/.zshrc; which python3; xcode-select -p
+      - uses: actions/upload-artifact@v4
+        with: { name: out, retention-days: 1, path: claude-mac-film.json }
