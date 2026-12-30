@@ -6,9 +6,18 @@ BIG = "gemma4:e2b"; NOTES = pathlib.Path("notes.txt").read_text(encoding="utf-8"
 
 
 def sett():
-    """where the settings are, and the switch for the cloud"""
+    """where the settings are, and the switch for the cloud: the shortcut in a chat window first, then by the mouse"""
     if not win("^Ollama$"): subprocess.Popen([HOME + r"\ollama app.exe"]); sleep(5)
-    w = win("^Ollama$"); w.SetActive(); sleep(1); f = Film("sett"); f.mark("open"); sleep(1); key("ctrl", ","); sleep(3); f.mark("settings"); shot("s1"); tree(win("^Ollama$") or w, depth=40, most=90); sleep(2); f.end()
+    w = win("^Ollama$"); w.SetActive(); key("ctrl", "n"); sleep(3); there = lambda: any("Expose Ollama" in (c.Name or "") for c, _ in A.WalkControl(win("^Ollama$") or w, maxDepth=45))
+    key("ctrl", ","); sleep(3); print("ctrl+comma in a chat opens the settings:", bool(there())); shot("s0")
+    if there(): key("ctrl", "n"); sleep(3)
+    w = win("^Ollama$"); f = Film("sett"); f.mark("open"); sleep(1); b = find("Show sidebar", root=w); f.click(b); f.mark("bar", b); sleep(1.5); shot("s1"); tree(w, depth=40, most=60)
+    b = find("^Settings$", root=w); f.click(b); f.mark("settings", b); sleep(2.5); shot("s2"); tree(w, depth=40, most=90)
+    b = next((c for c, _ in A.WalkControl(w, maxDepth=45) if c.ControlTypeName in ("ButtonControl", "CheckBoxControl") and re.search("cloud", c.Name or "", re.I)), None); t = find("^Cloud$", root=w); r = (t or b).BoundingRectangle; print("cloud", b and b.BoundingRectangle, r)
+    f.mark("cloud"); sleep(1)
+    if b: f.click(b)
+    else: f.click((w.BoundingRectangle.right - 90, (r.top + r.bottom) // 2 + 8))
+    f.mark("off"); sleep(2.5); shot("s3"); key("ctrl", "n"); sleep(2); b = find(r"^[\w.\-]+:[\w.\-]+$", root=w, kind="Button"); f.mark("chat"); f.click(b); sleep(2.5); f.mark("list"); shot("s4"); f.end()
 
 
 def bigger():
