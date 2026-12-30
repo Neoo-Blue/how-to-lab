@@ -1,9 +1,9 @@
 name: mac
-on: { workflow_dispatch: {} }
+on: { workflow_dispatch: { inputs: { os: { default: macos-15 } } } }
 permissions: { contents: read }
 jobs:
   small:
-    runs-on: macos-15
+    runs-on: ${{ inputs.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
