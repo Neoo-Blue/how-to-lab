@@ -14,7 +14,7 @@ jobs:
           export PATH=/Applications/Ollama.app/Contents/Resources:$PATH
           (ollama serve > serve.log 2>&1 &) ; sleep 6; ollama --version
           ollama pull gemma4:e2b >/dev/null 2>&1; ollama pull gemma3:4b >/dev/null 2>&1; ollama ls
-          mkdir film; cp notes.txt film; cd film; python3 ../term.py ../mac.json ../mac-film.json 110 24
+          mkdir film; cp notes.txt film; cd film; python3 ../term.py ../mac.json ../mac-film.json 84 22
           tail -n +1 [1-5].txt; cp [1-5].txt ..
       - uses: actions/upload-artifact@v4
         with:
