@@ -1,0 +1,17 @@
+name: mac
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  size:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: which file a Mac gets for gemma4:e2b, and whether it runs in little memory
+        run: |
+          sysctl hw.memsize machdep.cpu.brand_string
+          curl -sL -o o.zip https://ollama.com/download/Ollama-darwin.zip && unzip -q o.zip -d /Applications; O=/Applications/Ollama.app/Contents/Resources/ollama
+          ($O serve > serve.log 2>&1 &) ; sleep 6; $O --version
+          time $O pull gemma4:e2b 2>&1 | tail -1; $O ls
+          for i in 1 2 3; do echo "== $i"; time $O run gemma4:e2b --think=false < notes.txt; $O ps; done
+          vm_stat | head -5; grep -i "mlx\|llamacpp\|metal\|memory" serve.log | head -20
