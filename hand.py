@@ -59,7 +59,7 @@ class Film:
 
 def key(*names):
     """key('ctrl', 'a')"""
-    V = dict(ctrl=17, shift=16, alt=18, win=91, enter=13, esc=27, tab=9, down=40, up=38, back=8, delete=46, home=36, end=35, plus=0xBB, pgdn=34); c = [V.get(n) or ord(n.upper()) for n in names]
+    V = dict(ctrl=17, shift=16, alt=18, win=91, enter=13, esc=27, tab=9, down=40, up=38, back=8, delete=46, home=36, end=35, plus=0xBB, pgdn=34, f11=122); c = [V.get(n) or ord(n.upper()) for n in names]
     for v in c: u.keybd_event(v, 0, 0, 0); sleep(.02)
     for v in reversed(c): u.keybd_event(v, 0, 2, 0); sleep(.02)
 
