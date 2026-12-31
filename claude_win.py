@@ -1,6 +1,6 @@
 """Claude Code on a Windows that has never seen it: open PowerShell, one line, and the first screens up to the sign-in. Every film is a file of its own."""
 import pathlib, sys
-STEPS = sys.argv[1:] or ["openps", "wrong", "inst", "first"]; sys.argv[1:] = ["nothing"]
+STEPS = sys.argv[1:] or ["openps", "wrong", "inst", "first", "folder"]; sys.argv[1:] = ["nothing"]
 nothing = lambda: None
 exec(pathlib.Path("ollama.py").read_text(encoding="utf-8").split("\ntidy()\n")[0])
 LINE = "irm https://claude.ai/install.ps1 | iex"
@@ -30,6 +30,10 @@ def inst():
     type(FIX, .02); f.mark("fix"); sleep(.8); key("enter"); f.mark("fixed"); sleep(2); shot("i3"); f.end()
 def first():
     clean(); menu(); key("enter"); sleep(6); big(); f = Film("first"); f.mark("open"); sleep(.8); type("claude"); f.mark("claude"); sleep(.4); key("enter"); f.mark("run"); sleep(9); shot("f1"); f.mark("theme"); sleep(2); f.end()
+def folder():
+    """the program started in the folder of somebody: right-click on it, "Open in Terminal""""
+    clean(); d = os.path.expanduser(r"~\Downloads"); os.makedirs(d + r"\Receipts", exist_ok=True); subprocess.Popen(["explorer", d]); sleep(5); w = find("Downloads", kind="Window"); w.SetActive(); key("win", "up"); sleep(1.5); e = find("Receipts", w, exact=True); shot("d0")
+    f = Film("folder"); f.mark("open", e); sleep(1); f.to(e, .9, dx=.3); sleep(.3); f.L["click"].append([f.now(), round(f.x), round(f.y)]); u.mouse_event(8, 0, 0, 0, 0); sleep(.07); u.mouse_event(16, 0, 0, 0, 0); f.mark("right"); sleep(2.2); shot("d1"); t = find("^Open in Terminal", wait=12); f.mark("menu", t); sleep(1.2); f.click(t, .9, dx=.3); f.mark("click"); sleep(7); shot("d2"); f.mark("window"); sleep(1); big(5); f.mark("large"); sleep(2.5); shot("d3"); f.end()
 tidy()
 for step in [globals()[x] for x in STEPS]:
     try: step()
